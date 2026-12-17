@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>FokusKita — Produktif Bareng</title>
+
+  <!-- PWA Meta & Manifest -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#6366f1" id="meta-theme-color" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="FokusKita" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Font Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Supabase JS SDK v2 -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-config.js"></script> 
+
+  <style>
+    :root {
+      --accent: #6366f1;
+      --accent-soft: #eef2ff;
+      --accent-dark: #4f46e5;
+    }
+
+    * {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #f1f5f9;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    /* Tetap Portrait di Desktop */
+    .app-shell {
+      width: 100%;
+      max-width: 430px;
+      min-height: 100vh;
+      background: #ffffff;
+      box-shadow: 0 20px 60px -15px rgba(15, 23, 42, 0.14);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    .bg-accent { background-color: var(--accent); }
+    .bg-accent:hover { background-color: var(--accent-dark); }
+    .bg-accent-soft { background-color: var(--accent-soft); }
+    .text-accent { color: var(--accent); }
+    .border-accent { border-color: var(--accent); }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- HEADER -->
+    <header class="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-gray-100 px-5 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-2xl bg-accent flex items-center justify-center text-white shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <circle cx="12" cy="13" r="8"></circle>
+            <path stroke-linecap="round" d="M12 9v4l2.5 2.5M9 2h6"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-[17px] font-bold tracking-tight text-gray-900 leading-tight">FokusKita</h1>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span id="sync-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+            <p id="sync-status" class="text-[11px] font-medium text-gray-500">Mode Lokal</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button id="btn-room" title="Atur Ruangan & Nama" class="px-2.5 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-[11px] font-semibold text-gray-700 transition">
+          <span id="room-label">TIM-UTAMA</span>
+        </button>
+        <button id="btn-theme" title="Ganti Tema Warna" class="w-9 h-9 rounded-xl bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-700 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3a9 9 0 109 9c0-.9-.7-1.6-1.6-1.6H17a2 2 0 01-2-2V5.6C15 4.7 14.3 3 12 3z"></path>
+            <circle cx="8.5" cy="10.5" r="1" fill="currentColor"></circle>
+            <circle cx="11.5" cy="7.5" r="1" fill="currentColor"></circle>
+            <circle cx="7.5" cy="14.5" r="1" fill="currentColor"></circle>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 px-5 pt-4 pb-24 space-y-5 overflow-y-auto no-scrollbar">
+
+      <!-- RINGKASAN PRODUKTIF HARI INI -->
+      <section class="grid grid-cols-2 gap-3">
+        <div class="p-3.5 rounded-2xl bg-accent-soft border border-black/5">
+          <p class="text-[11px] font-medium text-gray-600">Produktif Hari Ini</p>
+          <p id="total-today" class="text-lg font-extrabold text-accent mt-0.5 tabular-nums">00j 00m</p>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-gray-50 border border-gray-100">
+          <p class="text-[11px] font-medium text-gray-600">Tugas Selesai</p>
+          <p id="todo-progress" class="text-lg font-extrabold text-gray-900 mt-0.5 tabular-nums">0 / 0</p>
+        </div>
+      </section>
+
+      <!-- KARTU STOPWATCH -->
+      <section class="rounded-3xl bg-gray-950 text-white p-5 shadow-lg relative overflow-hidden">
+        <div class="absolute -top-10 -right-10 w-32 h-32 rounded-full bg-accent opacity-25 blur-2xl pointer-events-none"></div>
+
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-400">Stopwatch Produktif</span>
+          <span id="timer-badge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-gray-300">Siap</span>
+        </div>
+
+        <input id="active-task-input" type="text" placeholder="Lagi mau ngerjain apa?"
+          class="w-full bg-white/10 border border-white/10 focus:border-white/30 rounded-xl px-3.5 py-2 text-sm text-white placeholder-gray-400 outline-none mb-4 transition" />
+
+        <div class="text-center my-3">
+          <div id="stopwatch-display" class="text-5xl font-extrabold tracking-tight tabular-nums">00:00:00</div>
+        </div>
+
+        <div class="flex items-center justify-center gap-2.5 mt-5">
+          <button id="btn-start-pause" class="flex-1 py-2.5 px-4 rounded-xl bg-accent text-white font-semibold text-sm shadow transition active:scale-[0.98]">
+            Mulai
+          </button>
+          <button id="btn-save-session" class="py-2.5 px-4 rounded-xl bg-white/15 hover:bg-white/25 text-white font-semibold text-sm transition active:scale-[0.98]">
+            Simpan
+          </button>
+          <button id="btn-reset" title="Reset" class="p-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-gray-300 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M5.6 15A8 8 0 0019 10.3M18.4 9A8 8 0 005 13.7"></path>
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- TO-DO LIST KOLABORASI -->
+      <section class="space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-[15px] font-bold text-gray-900">To-Do Kolaborasi</h2>
+          <div class="flex items-center gap-1 bg-gray-100 p-1 rounded-xl text-[11px] font-semibold">
+            <button data-filter="all" class="filter-btn px-2.5 py-1 rounded-lg bg-white text-gray-900 shadow-sm">Semua</button>
+            <button data-filter="mine" class="filter-btn px-2.5 py-1 rounded-lg text-gray-500">Saya</button>
+            <button data-filter="others" class="filter-btn px-2.5 py-1 rounded-lg text-gray-500">Teman</button>
+          </div>
+        </div>
+
+        <!-- Form Tambah Tugas -->
+        <form id="todo-form" class="flex gap-2">
+          <input id="todo-input" type="text" required placeholder="Tambah tugas baru..."
+            class="flex-1 bg-gray-50 border border-gray-200 focus:border-accent rounded-xl px-3.5 py-2.5 text-sm outline-none transition" />
+          <button type="submit" class="px-4 py-2.5 rounded-xl bg-accent text-white font-semibold text-sm shadow-sm transition active:scale-95">
+            +
+          </button>
+        </form>
+
+        <!-- Daftar To-Do -->
+        <div id="todo-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- RIWAYAT SESI PRODUKTIF -->
+      <section class="space-y-2.5">
+        <h2 class="text-[15px] font-bold text-gray-900">Riwayat Fokus Hari Ini</h2>
+        <div id="session-list" class="space-y-2"></div>
+      </section>
+    </main>
+
+    <!-- MODAL GANTI TEMA -->
+    <div id="modal-theme" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+      <div class="w-full max-w-[380px] bg-white rounded-3xl p-5 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-gray-900">Pilih Tema Warna</h3>
+          <button onclick="toggleModal('modal-theme', false)" class="text-gray-400 hover:text-gray-600 text-lg font-bold">&times;</button>
+        </div>
+        <div class="grid grid-cols-5 gap-3" id="theme-swatches"></div>
+      </div>
+    </div>
+
+    <!-- MODAL ATUR PROFIL & RUANGAN -->
+    <div id="modal-room" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-4">
+      <div class="w-full max-w-[380px] bg-white rounded-3xl p-5 shadow-2xl space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-gray-900">Profil & Ruangan Collab</h3>
+          <button onclick="toggleModal('modal-room', false)" class="text-gray-400 hover:text-gray-600 text-lg font-bold">&times;</button>
+        </div>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Nama Kamu</label>
+            <input id="input-username" type="text" class="w-full border border-gray-200 rounded-xl px-3.5 py-2 text-sm outline-none focus:border-accent" placeholder="Misal: Saya / Budi" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-600 mb-1">Kode Ruangan (Sama dengan teman)</label>
+            <input id="input-roomcode" type="text" class="w-full border border-gray-200 rounded-xl px-3.5 py-2 text-sm uppercase outline-none focus:border-accent" placeholder="TIM-UTAMA" />
+          </div>
+          <button id="btn-save-profile" class="w-full py-2.5 rounded-xl bg-accent text-white font-semibold text-sm shadow transition">
+            Simpan & Sinkronkan
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =====================================================
+    // 1. KONFIGURASI SUPABASE (Tempel URL & Key kamu di sini)
+    // =====================================================
+    const SUPABASE_URL = 'GANTI_DENGAN_PROJECT_URL_KAMU';
+    const SUPABASE_ANON_KEY = 'GANTI_DENGAN_ANON_KEY_KAMU';
+
+    const isSupabaseConfigured =
+      SUPABASE_URL.startsWith('https://') &&
+      SUPABASE_ANON_KEY.length > 25;
+
+    const db = isSupabaseConfigured
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    // =====================================================
+    // 2. STATE & TEMA
+    // =====================================================
+    const THEMES = [
+      { id: 'indigo', name: 'Indigo', main: '#6366f1', soft: '#eef2ff', dark: '#4f46e5' },
+      { id: 'emerald', name: 'Emerald', main: '#10b981', soft: '#ecfdf5', dark: '#059669' },
+      { id: 'rose', name: 'Rose', main: '#f43f5e', soft: '#fff1f2', dark: '#e11d48' },
+      { id: 'amber', name: 'Amber', main: '#f59e0b', soft: '#fffbeb', dark: '#d97706' },
+      { id: 'slate', name: 'Slate', main: '#334155', soft: '#f1f5f9', dark: '#1e293b' },
+    ];
+
+    let currentUser = localStorage.getItem('fk_user') || 'Saya';
+    let currentRoom = localStorage.getItem('fk_room') || 'TIM-UTAMA';
+    let currentFilter = 'all';
+    let userColor = localStorage.getItem('fk_user_color') || '#6366f1';
+
+    let todos = JSON.parse(localStorage.getItem('fk_todos') || '[]');
+    let sessions = JSON.parse(localStorage.getItem('fk_sessions') || '[]');
+
+    // Demo data awal jika lokal kosong
+    if (!isSupabaseConfigured && todos.length === 0) {
+      todos = [
+        { id: '1', title: 'Bikin outline materi hari ini', owner_name: currentUser, owner_color: '#6366f1', is_done: false },
+        { id: '2', title: 'Review desain wireframe', owner_name: 'Raka', owner_color: '#10b981', is_done: false },
+        { id: '3', title: 'Kirim catatan meeting ke grup', owner_name: 'Dina', owner_color: '#f43f5e', is_done: true },
+      ];
+      localStorage.setItem('fk_todos', JSON.stringify(todos));
+    }
+
+    // =====================================================
+    // 3. STOPWATCH LOGIC
+    // =====================================================
+    let timerInterval = null;
+    let elapsedSeconds = 0;
+    let isRunning = false;
+
+    const displayEl = document.getElementById('stopwatch-display');
+    const startPauseBtn = document.getElementById('btn-start-pause');
+    const badgeEl = document.getElementById('timer-badge');
+    const activeTaskInput = document.getElementById('active-task-input');
+
+    function formatHMS(sec) {
+      const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    function formatHM(sec) {
+      const h = String(Math.floor(sec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+      return `${h}j ${m}m`;
+    }
+
+    startPauseBtn.addEventListener('click', () => {
+      if (!isRunning) {
+        isRunning = true;
+        startPauseBtn.textContent = 'Jeda';
+        badgeEl.textContent = 'Berjalan';
+        badgeEl.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
+        timerInterval = setInterval(() => {
+          elapsedSeconds++;
+          displayEl.textContent = formatHMS(elapsedSeconds);
+        }, 1000);
+      } else {
+        isRunning = false;
+        clearInterval(timerInterval);
+        startPauseBtn.textContent = 'Lanjut';
+        badgeEl.textContent = 'Dijeda';
+        badgeEl.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300';
+      }
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      isRunning = false;
+      clearInterval(timerInterval);
+      elapsedSeconds = 0;
+      displayEl.textContent = '00:00:00';
+      startPauseBtn.textContent = 'Mulai';
+      badgeEl.textContent = 'Siap';
+      badgeEl.className = 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-gray-300';
+    });
+
+    document.getElementById('btn-save-session').addEventListener('click', async () => {
+      if (elapsedSeconds < 1) return alert('Jalankan stopwatch dulu minimal 1 detik ya!');
+      const taskTitle = activeTaskInput.value.trim() || 'Sesi Fokus Tanpa Judul';
+      const newSession = {
+        task_title: taskTitle,
+        duration_seconds: elapsedSeconds,
+        owner_name: currentUser,
+        room_code: currentRoom,
+        created_at: new Date().toISOString()
+      };
+
+      if (db) {
+        const { error } = await db.from('focus_sessions').insert([newSession]);
+        if (error) console.error('Gagal simpan sesi:', error);
+        await loadFromSupabase();
+      } else {
+        sessions.unshift({ id: Date.now().toString(), ...newSession });
+        localStorage.setItem('fk_sessions', JSON.stringify(sessions));
+        renderAll();
+      }
+
+      document.getElementById('btn-reset').click();
+      activeTaskInput.value = '';
+    });
+
+    // =====================================================
+    // 4. TO-DO & REALTIME SUPABASE
+    // =====================================================
+    function updateSyncUI(connected, text) {
+      const dot = document.getElementById('sync-dot');
+      const status = document.getElementById('sync-status');
+      dot.className = `w-1.5 h-1.5 rounded-full ${connected ? 'bg-emerald-500' : 'bg-amber-400'}`;
+      status.textContent = text;
+    }
+
+    async function loadFromSupabase() {
+      if (!db) return;
+      const { data: tData, error: tErr } = await db
+        .from('todos')
+        .select('*')
+        .eq('room_code', currentRoom)
+        .order('created_at', { ascending: false });
+
+      const { data: sData, error: sErr } = await db
+        .from('focus_sessions')
+        .select('*')
+        .eq('room_code', currentRoom)
+        .order('created_at', { ascending: false });
+
+      if (!tErr && tData) todos = tData;
+      if (!sErr && sData) sessions = sData;
+      updateSyncUI(true, 'Tersinkron Realtime');
+      renderAll();
+    }
+
+    function setupRealtime() {
+      if (!db) {
+        updateSyncUI(false, 'Mode Lokal');
+        return;
+      }
+      db.channel('fokuskita-' + currentRoom)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'todos', filter: `room_code=eq.${currentRoom}` }, () => loadFromSupabase())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'focus_sessions', filter: `room_code=eq.${currentRoom}` }, () => loadFromSupabase())
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') updateSyncUI(true, 'Tersinkron Realtime');
+        });
+    }
+
+    document.getElementById('todo-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('todo-input');
+      const title = input.value.trim();
+      if (!title) return;
+
+      const newTodo = {
+        title,
+        owner_name: currentUser,
+        owner_color: userColor,
+        is_done: false,
+        room_code: currentRoom
+      };
+
+      if (db) {
+        await db.from('todos').insert([newTodo]);
+      } else {
+        todos.unshift({ id: Date.now().toString(), ...newTodo });
+        localStorage.setItem('fk_todos', JSON.stringify(todos));
+        renderAll();
+      }
+      input.value = '';
+    });
+
+    async function toggleTodo(id, currentDone) {
+      if (db) {
+        await db.from('todos').update({ is_done: !currentDone }).eq('id', id);
+      } else {
+        todos = todos.map((t) => (t.id === id ? { ...t, is_done: !currentDone } : t));
+        localStorage.setItem('fk_todos', JSON.stringify(todos));
+        renderAll();
+      }
+    }
+
+    function selectForTimer(title) {
+      activeTaskInput.value = title;
+      activeTaskInput.focus();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderAll() {
+      document.getElementById('room-label').textContent = currentRoom;
+
+      // Filter Todo
+      const filtered = todos.filter((t) => {
+        if (currentFilter === 'mine') return t.owner_name.toLowerCase() === currentUser.toLowerCase();
+        if (currentFilter === 'others') return t.owner_name.toLowerCase() !== currentUser.toLowerCase();
+        return true;
+      });
+
+      const todoList = document.getElementById('todo-list');
+      todoList.innerHTML = filtered.length === 0
+        ? `<p class="text-xs text-center text-gray-400 py-6">Belum ada tugas di kategori ini.</p>`
+        : filtered.map((t) => {
+            const isMine = t.owner_name.toLowerCase() === currentUser.toLowerCase();
+            const color = t.owner_color || '#6366f1';
+            const initial = (t.owner_name || '?').charAt(0).toUpperCase();
+            return `
+              <div class="flex items-center gap-3 p-3 rounded-2xl bg-white border border-gray-100 shadow-xs" style="border-left: 4px solid ${color}">
+                <input type="checkbox" ${t.is_done ? 'checked' : ''} onchange="toggleTodo('${t.id}', ${t.is_done})"
+                  class="w-4 h-4 rounded accent-indigo-600 cursor-pointer" />
+                <div class="flex-1 min-w-0">
+                  <p class="text-sm font-medium ${t.is_done ? 'line-through text-gray-400' : 'text-gray-800'} truncate">${t.title}</p>
+                  <div class="flex items-center gap-1.5 mt-1">
+                    <span class="w-4 h-4 rounded-full text-[9px] font-bold text-white flex items-center justify-center" style="background:${color}">${initial}</span>
+                    <span class="text-[11px] font-semibold text-gray-500">${isMine ? 'Saya (' + t.owner_name + ')' : t.owner_name}</span>
+                  </div>
+                </div>
+                ${!t.is_done ? `<button onclick="selectForTimer('${t.title.replace(/'/g, "\\'")}')" title="Fokuskan" class="p-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 text-[10px] font-bold">▶</button>` : ''}
+              </div>
+            `;
+          }).join('');
+
+      // Progress & Total Produktif
+      const doneCount = todos.filter((t) => t.is_done).length;
+      document.getElementById('todo-progress').textContent = `${doneCount} / ${todos.length}`;
+
+      const totalSec = sessions.reduce((acc, s) => acc + (Number(s.duration_seconds) || 0), 0);
+      document.getElementById('total-today').textContent = formatHM(totalSec);
+
+      // Riwayat Sesi
+      const sessionList = document.getElementById('session-list');
+      sessionList.innerHTML = sessions.length === 0
+        ? `<p class="text-xs text-center text-gray-400 py-4">Belum ada sesi fokus yang disimpan.</p>`
+        : sessions.slice(0, 8).map((s) => `
+            <div class="flex items-center justify-between p-3 rounded-2xl bg-gray-50 border border-gray-100">
+              <div class="min-w-0">
+                <p class="text-xs font-semibold text-gray-800 truncate">${s.task_title}</p>
+                <p class="text-[10px] text-gray-500 mt-0.5">${s.owner_name}</p>
+              </div>
+              <span class="text-xs font-bold text-accent tabular-nums">${formatHMS(s.duration_seconds)}</span>
+            </div>
+          `).join('');
+    }
+
+    // Filter Buttons
+    document.querySelectorAll('.filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentFilter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach((b) => {
+          b.className = 'filter-btn px-2.5 py-1 rounded-lg text-gray-500';
+        });
+        btn.className = 'filter-btn px-2.5 py-1 rounded-lg bg-white text-gray-900 shadow-sm';
+        renderAll();
+      });
+    });
+
+    // =====================================================
+    // 5. TEMA & MODAL
+    // =====================================================
+    function applyTheme(themeId) {
+      const theme = THEMES.find((t) => t.id === themeId) || THEMES[0];
+      document.documentElement.style.setProperty('--accent', theme.main);
+      document.documentElement.style.setProperty('--accent-soft', theme.soft);
+      document.documentElement.style.setProperty('--accent-dark', theme.dark);
+      document.getElementById('meta-theme-color').setAttribute('content', theme.main);
+      localStorage.setItem('fk_theme', theme.id);
+    }
+
+    const swatchContainer = document.getElementById('theme-swatches');
+    swatchContainer.innerHTML = THEMES.map((t) => `
+      <button onclick="applyTheme('${t.id}'); toggleModal('modal-theme', false);" class="flex flex-col items-center gap-1.5 group">
+        <span class="w-10 h-10 rounded-full shadow-sm border-2 border-white group-hover:scale-105 transition" style="background:${t.main}"></span>
+        <span class="text-[10px] font-medium text-gray-600">${t.name}</span>
+      </button>
+    `).join('');
+
+    function toggleModal(id, show) {
+      document.getElementById(id).classList.toggle('hidden', !show);
+    }
+
+    document.getElementById('btn-theme').addEventListener('click', () => toggleModal('modal-theme', true));
+    document.getElementById('btn-room').addEventListener('click', () => {
+      document.getElementById('input-username').value = currentUser;
+      document.getElementById('input-roomcode').value = currentRoom;
+      toggleModal('modal-room', true);
+    });
+
+    document.getElementById('btn-save-profile').addEventListener('click', async () => {
+      const u = document.getElementById('input-username').value.trim();
+      const r = document.getElementById('input-roomcode').value.trim().toUpperCase();
+      if (u) { currentUser = u; localStorage.setItem('fk_user', u); }
+      if (r) { currentRoom = r; localStorage.setItem('fk_room', r); }
+      toggleModal('modal-room', false);
+      if (db) {
+        await loadFromSupabase();
+        setupRealtime();
+      } else {
+        renderAll();
+      }
+    });
+
+    // Init
+    applyTheme(localStorage.getItem('fk_theme') || 'indigo');
+    renderAll();
+    if (db) {
+      loadFromSupabase();
+      setupRealtime();
+    }
+
+    // Daftarkan Service Worker PWA
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
